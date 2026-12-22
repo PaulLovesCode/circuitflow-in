@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {solve,reduce,example} from '../src/engine.js';const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} ≠ ${b}`);
+test('video network: 3Ω equivalent and 10/3 A upper branch',()=>{const c=example(),r=solve(c),s=reduce(c);close(r.currents.V1,-20/3);close(r.currents.R1,10/3);close(r.currents.R5,10/9);close(r.currents.R6,20/9);const eq=s.at(-2).circuit.components.find(e=>e.type==='R');close(eq.value,3);assert.ok(s.every(x=>x.result.verified));assert.ok(s.length>=6)});
+test('series',()=>{const s=reduce(example('series'));close(s.at(-1).result.currents.R1,2);close(s.at(-2).circuit.components.find(e=>e.type==='R').value,6)});
+test('bridge nodal fallback',()=>{const s=reduce(example('bridge'));assert.equal(s.length,3);assert.ok(s[0].result.verified);assert.ok(s[0].result.currents.R5!==0)});
+test('two sources',()=>{const s=solve(example('multi'));close(s.currents.R1,1.75);close(s.currents.R2,.5);assert.ok(s.verified)});
+test('current source',()=>{const c={nodes:[{id:'A',x:0,y:0},{id:'B',x:10,y:0}],components:[{id:'I1',type:'I',a:'B',b:'A',value:2},{id:'R1',type:'R',a:'A',b:'B',value:4}]};const r=solve(c);close(r.currents.R1,2);close(r.drops.R1,8)});
+test('wire merge',()=>{const c=example('series');c.nodes.push({id:'D',x:3,y:4});c.components[1].a='D';c.components.push({id:'W1',type:'W',a:'A',b:'D',value:0});close(solve(c).currents.R1,2)});
+test('reject floating and short',()=>{let c=example();c.nodes.push({id:'X',x:20,y:20});assert.throws(()=>solve(c));c=example();c.components.push({id:'W1',type:'W',a:'A',b:'D',value:0});assert.throws(()=>solve(c))});
