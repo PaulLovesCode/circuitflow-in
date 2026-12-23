@@ -1,17 +1,332 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Interactive electrical circuit analysis with sequential schematics."><title>CircuitFlow Studio — Circuit analysis</title><link rel="stylesheet" href="/style.css"></head><body>
-<header class="topbar"><div class="brand"><div class="logo"><svg viewBox="0 0 36 36" fill="none"><path d="M8 18h7l4-9 2 14 4-5h3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="18" r="2" fill="currentColor"/><circle cx="29" cy="18" r="2" fill="currentColor"/></svg></div><div>Circuit<span class="accent">Flow</span><small>STUDIO · v1.0</small></div></div><div class="top-center"><span class="workspace-tab active">Workspace</span><button class="workspace-tab" id="guideBtn">Help</button></div><div class="top-actions"><span id="saveStatus" class="saved"><i></i> Saved locally</span><button id="exportBtn" class="btn quiet">⇩ Export</button><button id="uploadBtn" class="btn outline">↥ Import image</button></div></header>
-<main><section class="project-head"><div><div class="crumb">Workspace <span>/</span> Circuit analysis</div><h1 id="projectName">Series-parallel network</h1><p id="projectDesc">DC network</p></div><div class="project-actions"><select id="examples" aria-label="Example circuits"><option value="reference">Series-parallel network</option><option value="series">Series DC</option><option value="bridge">Bridge circuit</option><option value="multi">Multiple sources</option><option value="rc">RC charging</option><option value="rl">RL step</option><option value="rlc">Series RLC</option></select><button class="btn outline" id="newBtn">＋ New circuit</button><button class="btn primary" id="solveBtn">▶ Solve circuit</button></div></section>
-<div class="analysis-controls panel"><label>Analysis<select id="mode"><option value="dc">DC steady state</option><option value="ac">AC phasor (RMS)</option><option value="transient">Transient · DC step</option></select></label><label id="frequencyLabel" hidden>Frequency (Hz)<input id="frequency" type="number" min="0.001" step="any" value="50"></label><label id="durationLabel" hidden>Duration (s)<input id="duration" type="number" min="0.000001" step="any" value="0.5"></label><label>Solution method<select id="method"><option value="auto">Auto simplification</option><option value="nodal">Modified nodal</option><option value="mesh">Mesh / loop currents</option><option value="delta">Delta → star</option><option value="star">Star → delta</option><option value="thevenin">Thevenin theorem</option><option value="norton">Norton theorem</option><option value="superposition">Superposition</option><option value="max">Maximum transfer</option></select></label><label>Target component<select id="target" aria-label="Target component"></select></label><label>Quantity<select id="quantity"><option value="current">Current</option><option value="voltage">Voltage drop</option><option value="watts">Real energy rate (W)</option><option value="equivalent">Input equivalent impedance</option></select></label><div id="solveStatus" class="control-status"><i></i> Ready</div></div>
-<section class="workspace"><aside class="left panel"><div class="panel-heading"><h2>Components</h2><span class="tiny">RLC</span></div><div class="tools" id="tools"></div><div class="panel-divider"></div><div class="left-label">CIRCUIT</div><button id="editBtn" class="left-action">✎ <span>Edit schematic</span></button><button id="undoBtn" class="left-action">↶ <span>Undo edit</span></button><button id="layoutBtn" class="left-action">⌗ <span>Auto arrange</span></button><button id="jsonBtn" class="left-action">⇧ <span>Import JSON</span></button><div class="left-bottom"><div class="help-icon">?</div><p>Select a component and click two junctions. Drag junctions in edit mode.</p></div></aside>
-<div class="center panel"><div class="canvas-top"><div class="view-tabs"><button id="schematicTab" class="view-tab selected">Schematic</button><button id="netlistTab" class="view-tab">Netlist</button></div><div class="canvas-actions"><label class="toggle-label"><input type="checkbox" id="flowToggle" checked><span class="switch"></span> Current flow</label><button class="square" id="zoomOut" title="Zoom out">−</button><span id="zoomText">100%</span><button class="square" id="zoomIn" title="Zoom in">＋</button><button class="square" id="fitBtn" title="Fit schematic">⛶</button></div></div><div class="canvas" id="canvas"><div class="canvas-overlay"><span id="modeBadge" class="mode-badge"><i></i> SOLUTION VIEW</span><span id="stepBadge" class="step-count">Step 1</span></div><svg id="diagram" role="img" aria-label="Interactive circuit schematic" viewBox="0 0 940 510"></svg><pre id="netlistView" hidden></pre><div id="toolHint" class="canvas-hint">Select a component to inspect values</div><div class="legend"><span><i class="leg-flow"></i> <span id="flowLegend">Conventional current</span></span><span><i class="leg-node"></i> Junction</span><span><i class="leg-highlight"></i> Transformation</span></div></div><div class="playbar"><div class="transport"><button class="square" id="firstBtn" title="First step">|◀</button><button class="square" id="prevBtn" title="Previous step">◀</button><button class="play" id="playBtn" title="Play solution">▶</button><button class="square" id="nextBtn" title="Next step">▶</button><button class="square" id="lastBtn" title="Last step">▶|</button></div><div class="scrub"><input id="scrubber" type="range" min="0" max="6" value="0" aria-label="Solution stage"><span id="position">1 / 7</span></div><select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div></div>
-<aside class="right panel"><div class="panel-heading"><h2 id="rightHeading">Solution</h2><span id="verifyBadge" class="verified"><i></i> KCL OK</span></div><div id="analysisPanel" class="analysis-panel"></div><div id="inspector" class="inspector" hidden></div></aside></section>
-<section id="wavePanel" class="panel wave-panel" hidden><div class="timeline-heading"><div><h2>Waveform <span id="waveUnit"></span></h2><p id="waveDesc"></p></div><select id="waveType" aria-label="Waveform quantity"><option value="voltage">Voltage</option><option value="current">Current</option></select></div><svg id="waveGraph" viewBox="0 0 1000 190" role="img" aria-label="Circuit waveform"></svg><div id="timeControls" hidden><label for="timeScrubber">Time sample</label><input type="range" id="timeScrubber" min="0" max="249" value="0"><span id="timeValue"></span></div></section>
-<section class="timeline panel"><div class="timeline-heading"><div><h2>Solution timeline <span id="timelineCount">Stages</span></h2><p>Each card preserves an intermediate schematic.</p></div><button class="btn quiet" id="timelineToggle">Collapse ▴</button></div><div class="step-list" id="stepList"></div></section>
-<section class="check-panel panel"><div><h2>Verification</h2><p id="verificationText">Solve a circuit to inspect Kirchhoff residuals and independent loop equations.</p></div><div><button id="spiceExport" class="btn outline">Download SPICE netlist</button><button id="spiceBtn" class="btn outline">Run ngspice check</button></div></section>
-<footer><span>CircuitFlow · v1.0 · Linear electrical networks</span><span>Local processing · Gemini optional</span></footer></main>
-<div id="toast" role="status"></div>
-<dialog id="uploadDialog"><div class="dialog-head"><div><h2>Recognize circuit image</h2><p>Upload a handwritten or textbook schematic. Verify the candidate circuit before solving.</p></div><button class="square" data-close="uploadDialog" aria-label="Close">×</button></div><label id="dropArea" class="drop-area"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><span>↥</span><strong>Choose or drop a circuit image</strong><small>PNG, JPEG or WebP · up to 8 MB</small></label><img id="imagePreview" alt="Selected circuit source" hidden><div id="aiStatus" class="notice">Checking Gemini service…</div><label class="field-label">Question or notes<textarea id="question" placeholder="e.g. Find current through R3"></textarea></label><div id="recognitionReview" hidden><div class="recognition-canvas"><svg id="recognitionSvg" viewBox="0 0 940 510" aria-label="Recognized schematic preview"></svg></div><label class="field-label">Review circuit data<textarea id="recognizedJson" rows="9" spellcheck="false"></textarea></label><p class="small">Verify every symbol, value, connection, frequency and source polarity against the image.</p></div><div class="dialog-actions"><button class="btn outline" data-close="uploadDialog">Cancel</button><button class="btn primary" id="recognizeBtn" disabled>Recognize circuit</button><button class="btn primary" id="acceptRecognition" hidden>Import reviewed circuit</button></div></dialog>
-<dialog id="jsonDialog"><div class="dialog-head"><div><h2>Import circuit JSON</h2><p>Use an exported CircuitFlow project or enter nodes and components.</p></div><button class="square" data-close="jsonDialog">×</button></div><input type="file" id="jsonFile" accept="application/json,.json"><textarea id="jsonInput" rows="15" spellcheck="false"></textarea><div class="dialog-actions"><button class="btn outline" data-close="jsonDialog">Cancel</button><button class="btn primary" id="importJsonBtn">Import circuit</button></div></dialog>
-<dialog id="exportDialog"><div class="dialog-head"><div><h2>Export circuit</h2><p>Keep an editable project, schematic, or solution report.</p></div><button class="square" data-close="exportDialog">×</button></div><div class="export-options"><button class="btn outline" id="exportJson">Project JSON</button><button class="btn outline" id="exportSvg">Current schematic SVG</button><button class="btn outline" id="exportHtml">Complete solution HTML</button></div><div class="dialog-actions"><button class="btn quiet" data-close="exportDialog">Close</button></div></dialog>
-<dialog id="helpDialog"><div class="dialog-head"><div><h2>Using CircuitFlow</h2><p>Enter or recognize a schematic, choose the analysis and inspect each intermediate circuit.</p></div><button class="square" data-close="helpDialog">×</button></div><ol class="help-list"><li>Choose a sample or select New circuit. Place junctions, then select a part and two junctions.</li><li>Edit part values in the inspector. All units are SI: 1000 Ω, 0.0001 F, 0.1 H. Voltage positive at terminal A; current source points A to B.</li><li>Set DC, AC (RMS amplitude and source phase) or Transient (DC step, zero initial energy). Choose a method and target load.</li><li>Use Solve circuit, then step forward or play. The target answer and intermediate formulas appear in the solution panel.</li><li>Pick a branch to see its signed current and voltage. AC displays magnitude and phase. Animated dots show direction, not physical electron speeds.</li><li>Gemini requires a local server key. ngspice verification requires ngspice installed on your computer.</li></ol><p class="notice">Linear, ideal components only. Unsuitable or singular circuits are reported; advanced nonlinear devices are not supported.</p><div class="dialog-actions"><button class="btn primary" data-close="helpDialog">Close</button></div></dialog>
-<script type="module" src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CircuitFlow is a local circuit solver for electrical engineering students. Draw or import a circuit, solve it with real equations, and watch each simplification step unfold.">
+  <title>CircuitFlow — Circuit solving, shown step by step</title>
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="brand" href="/" aria-label="CircuitFlow home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 16h6l3-8 4 16 3-8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="4.5" cy="16" r="1.8" fill="currentColor"/>
+            <circle cx="27.5" cy="16" r="1.8" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">CircuitFlow</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#how-it-works">How it works</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#workspace" class="nav-note">The workspace</a>
+      </nav>
+      <a class="btn btn-primary" href="/app.html">Open workspace</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">For Basic Electrical Engineering &amp; Network Theory</p>
+          <h1 class="hero-title">
+            <span class="hero-title-line">Solve the circuit.</span>
+            <span class="hero-title-line hero-title-line--accent">See every step.</span>
+          </h1>
+          <p class="hero-lead">CircuitFlow turns a hand-drawn or textbook circuit into an interactive schematic, then works through it the way you would on paper &mdash; one reduction, one equation, one clear result at a time.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/app.html">Open the workspace</a>
+            <a class="btn btn-ghost" href="#how-it-works">See how it works</a>
+          </div>
+          <p class="hero-meta">Runs locally in your browser. No account, no cloud solver, no npm dependencies.</p>
+        </div>
+
+        <div class="hero-visual" aria-label="Illustration showing a circuit being simplified into an equivalent">
+          <div class="schematic-card">
+            <div class="schematic-card-head">
+              <span class="schematic-card-label">Series-parallel reduction</span>
+              <span class="schematic-card-step">3 stages</span>
+            </div>
+            <svg class="hero-schematic" viewBox="0 0 720 360" role="img" aria-label="A series-parallel resistor network simplified to a single equivalent resistance">
+              <defs>
+                <style>
+                  .hs-wire { stroke: #8A847B; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+                  .hs-res { stroke: #D7D1C8; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+                  .hs-source { stroke: #E89A5A; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+                  .hs-accent { stroke: #E89A5A; }
+                  .hs-node { fill: #F2EDE7; stroke: #141311; stroke-width: 2; }
+                  .hs-label { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 13px; fill: #B8B1A8; }
+                  .hs-label-strong { fill: #F2EDE7; font-size: 14px; }
+                  .hs-note { font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-size: 16px; fill: #E89A5A; font-style: italic; }
+                  .hs-dim { opacity: 0.45; }
+                  .hs-arrow { stroke: #E89A5A; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+                </style>
+              </defs>
+
+              <!-- Left: original circuit -->
+              <g transform="translate(30,40)">
+                <text class="hs-label" x="0" y="0">Original</text>
+                <!-- outer loop -->
+                <path class="hs-wire" d="M40 40 L40 200 L280 200 L280 40 Z"/>
+                <!-- source -->
+                <path class="hs-wire" d="M40 120 L40 140"/>
+                <path class="hs-source" d="M28 120 L52 120"/>
+                <path class="hs-source" d="M33 132 L47 132" stroke-width="1.8"/>
+                <path class="hs-wire" d="M40 100 L40 120"/>
+                <path class="hs-wire" d="M40 132 L40 150"/>
+                <text class="hs-label" x="58" y="130">20 V</text>
+                <!-- top branch R1 -->
+                <path class="hs-wire" d="M40 40 L110 40"/>
+                <path class="hs-res" d="M110 40 l6 -7 10 14 10 -14 10 14 10 -14 6 7"/>
+                <path class="hs-wire" d="M162 40 L280 40"/>
+                <text class="hs-label" x="126" y="24">R1 6Ω</text>
+                <!-- middle junctions -->
+                <path class="hs-wire" d="M160 40 L160 200"/>
+                <circle class="hs-node" cx="160" cy="40" r="4"/>
+                <circle class="hs-node" cx="160" cy="200" r="4"/>
+                <!-- right parallel R2/R3 -->
+                <path class="hs-wire" d="M160 40 L200 40 L200 85"/>
+                <path class="hs-res" d="M200 85 l-7 6 14 10 -14 10 14 10 -14 10 7 6"/>
+                <path class="hs-wire" d="M200 147 L200 200 L160 200"/>
+                <text class="hs-label" x="214" y="122">R2 6Ω</text>
+                <path class="hs-wire" d="M160 40 L280 40 L280 85"/>
+                <path class="hs-res" d="M280 85 l-7 6 14 10 -14 10 14 10 -14 10 7 6"/>
+                <path class="hs-wire" d="M280 147 L280 200 L160 200"/>
+                <text class="hs-label" x="294" y="122" style="font-size:12px">R3 3Ω</text>
+                <!-- nodes -->
+                <circle class="hs-node" cx="40" cy="40" r="4"/>
+                <circle class="hs-node" cx="40" cy="200" r="4"/>
+                <circle class="hs-node" cx="280" cy="40" r="4"/>
+                <circle class="hs-node" cx="280" cy="200" r="4"/>
+              </g>
+
+              <!-- Arrow -->
+              <g transform="translate(370, 150)">
+                <path class="hs-arrow" d="M0 0 L50 0"/>
+                <path class="hs-arrow" d="M42 -5 L50 0 L42 5"/>
+                <text class="hs-note" x="25" y="-14" text-anchor="middle">simplify</text>
+              </g>
+
+              <!-- Right: equivalent -->
+              <g transform="translate(455,40)">
+                <text class="hs-label" x="0" y="0">Equivalent</text>
+                <path class="hs-wire" d="M40 40 L40 200 L200 200 L200 40 Z"/>
+                <!-- source -->
+                <path class="hs-wire" d="M40 100 L40 120"/>
+                <path class="hs-source" d="M28 120 L52 120"/>
+                <path class="hs-source" d="M33 132 L47 132" stroke-width="1.8"/>
+                <path class="hs-wire" d="M40 132 L40 150"/>
+                <text class="hs-label" x="58" y="130">20 V</text>
+                <!-- Req -->
+                <path class="hs-wire" d="M40 40 L95 40"/>
+                <path class="hs-res hs-accent" d="M95 40 l6 -7 10 14 10 -14 10 14 10 -14 6 7" />
+                <path class="hs-wire" d="M147 40 L200 40"/>
+                <text class="hs-label hs-label-strong" x="102" y="22">Req 3Ω</text>
+                <circle class="hs-node" cx="40" cy="40" r="4"/>
+                <circle class="hs-node" cx="40" cy="200" r="4"/>
+                <circle class="hs-node" cx="200" cy="40" r="4"/>
+                <circle class="hs-node" cx="200" cy="200" r="4"/>
+                <!-- result note -->
+                <text class="hs-note" x="120" y="250" text-anchor="middle">I = 20/3 A</text>
+              </g>
+            </svg>
+            <div class="schematic-card-foot">
+              <span>Each step keeps the math visible.</span>
+              <span class="foot-dim">DC · AC · transient</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof-strip" aria-label="Key facts">
+      <div class="wrap proof-grid">
+        <div class="proof-item">
+          <p class="proof-value">Deterministic</p>
+          <p class="proof-label">Solved with circuit equations, not by an AI guess.</p>
+        </div>
+        <div class="proof-item">
+          <p class="proof-value">Step by step</p>
+          <p class="proof-label">Every reduction keeps its schematic and formula.</p>
+        </div>
+        <div class="proof-item">
+          <p class="proof-value">Local</p>
+          <p class="proof-label">Runs on your machine. Your circuits stay yours.</p>
+        </div>
+      </div>
+    </section>
+    <section id="how-it-works" class="section section-ink">
+      <div class="wrap">
+        <div class="section-head section-head-split">
+          <div>
+            <p class="eyebrow">How it works</p>
+            <h2 class="section-title">The way you’d solve it.<br><span class="title-muted">Just visible.</span></h2>
+          </div>
+          <p class="section-lead">CircuitFlow follows the same logic as a careful pen-and-paper solution: read the circuit, simplify it, do the math, and map the answer back.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step">
+            <div class="step-num">01</div>
+            <h3 class="step-title">Start from a circuit</h3>
+            <p class="step-body">Draw a schematic in the editor, load an example, or import a photo of a hand-drawn or textbook circuit for review.</p>
+          </article>
+          <article class="step">
+            <div class="step-num">02</div>
+            <h3 class="step-title">See the structure</h3>
+            <p class="step-body">Junctions, branches, and values are laid out as a clear schematic you can inspect, edit, and question before solving.</p>
+          </article>
+          <article class="step">
+            <div class="step-num">03</div>
+            <h3 class="step-title">Solve step by step</h3>
+            <p class="step-body">Each stage shows the reduction or equation used, with the numbers written out and the schematic updated alongside it.</p>
+          </article>
+          <article class="step">
+            <div class="step-num">04</div>
+            <h3 class="step-title">Check the result</h3>
+            <p class="step-body">Read currents, voltages, and waveforms, then verify DC or AC results against ngspice when you want an independent check.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">What it handles</p>
+          <h2 class="section-title">Built for the circuits you actually study.</h2>
+          <p class="section-lead">From a first series-parallel network to AC phasors and transients, the solver keeps the method explicit instead of hiding it behind a final number.</p>
+        </div>
+
+        <div class="cap-grid">
+          <div class="cap-item">
+            <h3 class="cap-title">DC networks</h3>
+            <p class="cap-body">Series and parallel reduction, nodal equations, loop currents, and the classic network theorems.</p>
+          </div>
+          <div class="cap-item">
+            <h3 class="cap-title">AC phasors</h3>
+            <p class="cap-body">RMS values, phase, impedance, and waveforms for single-frequency RLC circuits.</p>
+          </div>
+          <div class="cap-item">
+            <h3 class="cap-title">Transients</h3>
+            <p class="cap-body">RC, RL, and RLC step responses computed over time, with the curve plotted for the target you pick.</p>
+          </div>
+          <div class="cap-item">
+            <h3 class="cap-title">Image import</h3>
+            <p class="cap-body">Bring in a circuit photo through Gemini, review the extracted schematic, then solve it locally. Optional, and never automatic.</p>
+          </div>
+          <div class="cap-item">
+            <h3 class="cap-title">Verification</h3>
+            <p class="cap-body">Kirchhoff residuals and energy balance are built in. Optional ngspice cross-checks DC and AC results.</p>
+          </div>
+          <div class="cap-item">
+            <h3 class="cap-title">Plain exports</h3>
+            <p class="cap-body">Save a project JSON, an SVG schematic, a solution report, or a SPICE netlist. No lock-in.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workspace" class="section section-soft">
+      <div class="wrap workspace-promo">
+        <div class="workspace-promo-copy">
+          <p class="eyebrow">The workspace</p>
+          <h2 class="section-title">A workbench, not a black box.</h2>
+          <p class="section-lead">The editor, the equation, the waveform, and the timeline sit together. You can see what changed, why it changed, and what the numbers mean.</p>
+          <ul class="check-list">
+            <li><span class="check-mark" aria-hidden="true"></span><span>Interactive schematic editor with junctions, components, and drag-to-arrange layout.</span></li>
+            <li><span class="check-mark" aria-hidden="true"></span><span>Animated conventional-current flow and stage-by-stage reduction playback.</span></li>
+            <li><span class="check-mark" aria-hidden="true"></span><span>Inspector for any branch or node: current, voltage, and power at a glance.</span></li>
+            <li><span class="check-mark" aria-hidden="true"></span><span>Works without an API key. Gemini and ngspice are optional extras.</span></li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/app.html">Open the workspace</a>
+          </div>
+        </div>
+        <div class="workspace-promo-visual" aria-hidden="true">
+          <div class="mini-ui">
+            <div class="mini-ui-bar">
+              <span class="mini-dot"></span><span class="mini-dot"></span><span class="mini-dot"></span>
+              <span class="mini-ui-title">circuitflow / workspace</span>
+            </div>
+            <div class="mini-ui-body">
+              <div class="mini-ui-sidebar">
+                <div class="mini-pill active">R</div>
+                <div class="mini-pill">V</div>
+                <div class="mini-pill">I</div>
+                <div class="mini-pill">C</div>
+                <div class="mini-pill">L</div>
+              </div>
+              <div class="mini-ui-canvas">
+                <svg viewBox="0 0 320 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                  <style>
+                    .mw{stroke:#8A847B;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+                    .mr{stroke:#D7D1C8;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+                    .ms{stroke:#E89A5A;stroke-width:2;fill:none}
+                    .mn{fill:#F2EDE7;stroke:#1a1918;stroke-width:1.5}
+                    .ml{font-family:ui-monospace,Consolas,monospace;font-size:9px;fill:#A8A198}
+                    .ma{fill:#E89A5A;font-family:ui-monospace,Consolas,monospace;font-size:9px}
+                  </style>
+                  <path class="mw" d="M50 40 L50 160 L270 160 L270 40 Z"/>
+                  <path class="mw" d="M50 95 L50 105"/><path class="ms" d="M42 95 L58 95"/><path class="ms" d="M45 105 L55 105" stroke-width="1.4"/>
+                  <path class="mw" d="M50 40 L110 40"/><path class="mr" d="M110 40 l5-6 8 12 8-12 8 12 8-12 5 6"/><path class="mw" d="M152 40 L270 40"/>
+                  <text class="ml" x="118" y="28">R1 6Ω</text>
+                  <path class="mw" d="M160 40 L160 160"/><circle class="mn" cx="160" cy="40" r="3"/><circle class="mn" cx="160" cy="160" r="3"/>
+                  <path class="mw" d="M160 40 L200 40 L200 75"/><path class="mr" d="M200 75 l-6 5 12 8 -12 8 12 8 -12 8 6 5"/><path class="mw" d="M200 117 L200 160"/>
+                  <text class="ml" x="214" y="100">R2</text>
+                  <path class="mw" d="M160 40 L270 40 L270 75"/><path class="mr" d="M270 75 l-6 5 12 8 -12 8 12 8 -12 8 6 5"/><path class="mw" d="M270 117 L270 160"/>
+                  <text class="ml" x="284" y="100">R3</text>
+                  <circle class="mn" cx="50" cy="40" r="3"/><circle class="mn" cx="50" cy="160" r="3"/><circle class="mn" cx="270" cy="40" r="3"/><circle class="mn" cx="270" cy="160" r="3"/>
+                  <text class="ma" x="160" y="190" text-anchor="middle">I = V / Req</text>
+                </svg>
+              </div>
+              <div class="mini-ui-panel">
+                <div class="mini-panel-row"><span class="mini-k">Req</span><span class="mini-v">3.0 Ω</span></div>
+                <div class="mini-panel-row"><span class="mini-k">I total</span><span class="mini-v accent">6.67 A</span></div>
+                <div class="mini-panel-row"><span class="mini-k">KCL</span><span class="mini-v ok">balanced</span></div>
+                <div class="mini-panel-bar"><span style="width:72%"></span></div>
+                <div class="mini-panel-note">step 2 / 4</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-cta">
+      <div class="wrap cta-box">
+        <div>
+          <p class="eyebrow">Ready when you are</p>
+          <h2 class="section-title">Open a circuit. Work it through.</h2>
+          <p class="section-lead">Start with the built-in example or draw your own. Everything runs locally.</p>
+        </div>
+        <div class="cta-action">
+          <a class="btn btn-primary btn-large" href="/app.html">Open the workspace</a>
+          <p class="cta-note">Node.js 20+ &middot; <code>npm start</code></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div class="footer-brand">
+        <span class="brand-name">CircuitFlow</span>
+        <span class="footer-tag">A local circuit solver for learning.</span>
+      </div>
+      <div class="footer-links">
+        <a href="/app.html">Workspace</a>
+        <a href="https://github.com/AshishJ4197/CircuitFlow" target="_blank" rel="noopener noreferrer">Source</a>
+      </div>
+      <p class="footer-meta">Built by Paul. Deterministic solver. Optional Gemini &amp; ngspice.</p>
+    </div>
+  </footer>
+</body>
+</html>

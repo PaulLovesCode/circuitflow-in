@@ -1,6 +1,10 @@
-# CircuitFlow Studio v1.0
+# CircuitFlow
 
-A local educational circuit solver for Basic Electrical Engineering and Network Theory. Draw or import a network, inspect the electrical junctions, solve it using deterministic equations, then play the intermediate schematics with animated conventional-current indicators. The reference circuit is a 20 V series-parallel network with a 3 Ω equivalent and 10/3 A through the upper branch.
+A local educational circuit solver for Basic Electrical Engineering and Network Theory. Draw or import a circuit, solve it with deterministic equations, and step through the simplification the way you would on paper — with the intermediate schematics, formulas, and current flow shown at each stage.
+
+Built by Paul.
+
+**Open the app:** run `npm start` and visit `http://localhost:3000` (landing page) or `http://localhost:3000/app.html` (workspace).
 
 ## Quick start — Windows 11
 
@@ -23,8 +27,8 @@ Open http://localhost:3000. Run `npm run build` to generate the static browser f
 
 ## Using CircuitFlow
 
-- Start with any of the seven included examples, or click **New circuit**.
-- Choose **Junction**, click the grid, then choose the component type and click its two terminal junctions. Click an element in edit mode to change its signed value, terminals, phase, or remove it. Use drag, zoom and auto arrange to refine the layout. An ideal wire joins electrical nodes; a wire crossing is not a junction unless nodes are connected.
+- Open the workspace (from the landing page, or directly at `/app.html`). Start with any of the seven included examples, or click **New circuit**.
+- Choose **Junction**, click the grid, then choose the component type and click its two terminal junctions. Click an element in edit mode to change its signed value, terminals, phase, or remove it. Drag junctions, zoom, and use auto arrange to refine the layout. An ideal wire joins electrical nodes; a wire crossing is not a junction unless nodes are connected.
 - Select DC, AC (RMS phasor), or transient analysis. Choose an analysis method, target component, and quantity. Press **Solve circuit**.
 - Use the timeline, Previous/Next, Play/Pause and speed controls to see each calculation and corresponding circuit. Click a particular branch or node to inspect voltage, current and other values. The final stage returns to the original circuit.
 - The waveform pane shows two AC cycles or the computed time samples for the selected target. AC animation is deliberately slowed rather than shown at real-time line frequency.
@@ -90,11 +94,13 @@ npm run build
 
 ```text
 CircuitFlow/
+  src/index.html            Landing page
+  src/app.html              Workspace (solver/editor UI)
+  src/landing.css           Landing page styles
+  src/style.css             Workspace styles
+  src/app.js                Editor, stages, animation, exports
   src/engine.js             Deterministic electrical analysis
   src/schematic.js          SVG symbols, routes and layout
-  src/app.js                Editor, stages, animation, exports
-  src/index.html            Main workspace
-  src/style.css             Original interface styling
   src/recognition.js        Server-only Gemini integration
   src/spice.js              Safe netlists and result comparison
   scripts/build.mjs         Static asset builder
@@ -103,4 +109,5 @@ CircuitFlow/
   tests/                    Automated checks
   .env.example              Optional setup template
   Start-CircuitFlow.bat      Windows launcher
+  AGENTS.md                 Project context for coding agents
 ```
